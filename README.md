@@ -9,6 +9,8 @@
 
 **KOX Shield Mikrotik — VPN на роутерах MikroTik (RouterOS 7.20+ container)**
 
+**Версия 2.10.** Появился дополнительный модуль для защиты DNS от подмены. [Зачем он нужен и как его включить](CHANGELOG.md). Модуль пока требует проверки на физическом роутере.
+
 **Протоколы:** Hysteria2 (QUIC) + VLESS+REALITY через **sing-box** в контейнере.
 
 [![Telegram](https://img.shields.io/badge/Telegram-Канал-blue?logo=telegram)](https://t.me/PrivateProxyKox)
@@ -478,3 +480,15 @@ MIT License — используйте свободно, ссылка на пр�
 ---
 
 **[📢 Telegram](https://t.me/PrivateProxyKox)** · **[🤖 Bot](https://t.me/kox_nonamenebula_bot)**
+
+### Защищённый DNS RouterOS · тестовый модуль
+
+Для RouterOS 7.20+ с корректным временем и доверенными корневыми сертификатами.
+Сначала сохраните экспорт настроек. Загрузите файлы `kox-dns.rsc` и
+`kox-dns-off.rsc` в Files. После установки выполните
+`/import file-name=kox-dns.rsc`. Для новой установки можно заранее задать
+`:global koxSecureDns true`. Существующие настройки стороннего DoH сохраняются.
+При ошибке первой проверки модуль восстанавливает прежние параметры.
+При последующем отказе обоих DoH резолверов автоматического перехода
+на открытый DNS нет. Откат — `/import file-name=kox-dns-off.rsc`.
+Перед применением на рабочей сети требуется тест на RouterOS.

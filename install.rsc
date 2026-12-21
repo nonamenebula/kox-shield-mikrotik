@@ -45,7 +45,7 @@
 #    :global koxMinimal true
 # =====================================================================
 
-:global koxVer "2.9"
+:global koxVer "2.10"
 :global koxRepo "https://raw.githubusercontent.com/nonamenebula/kox-shield-mikrotik/main"
 
 :put ""
@@ -244,7 +244,7 @@
   }
   # tun0 = 172.19.0.1, не 172.18.20.6 (это veth). auto_route=true, иначе
   # пакеты youtube/telegram не попадут в HY2 и панель останется «не подключен».
-  :local json ("{\"log\":{\"level\":\"error\",\"timestamp\":true},\"inbounds\":[{\"type\":\"tun\",\"tag\":\"tun-in\",\"interface_name\":\"tun0\",\"address\":[\"172.19.0.1/30\"],\"mtu\":1400,\"auto_route\":true,\"strict_route\":false,\"stack\":\"mixed\",\"route_exclude_address\":[\"172.18.20.4/30\",\"10.0.0.0/8\",\"192.168.0.0/16\"]}],\"outbounds\":[{\"type\":\"hysteria2\",\"tag\":\"proxy\",\"server\":\"" . $jHost . "\",\"server_port\":" . $portP . ",\"password\":\"" . $jPass . "\",\"tls\":{" . $tlsPart . "}" . $obfsPart . "},{\"type\":\"direct\",\"tag\":\"direct\"}],\"route\":{\"rules\":[{\"action\":\"sniff\"},{\"protocol\":\"dns\",\"action\":\"hijack-dns\"}],\"final\":\"proxy\",\"auto_detect_interface\":true}}")
+  :local json ("{\"dns\":{\"servers\":[{\"tag\":\"secure\",\"address\":\"https://1.1.1.1/dns-query\",\"detour\":\"direct\"}],\"final\":\"secure\"},\"log\":{\"level\":\"error\",\"timestamp\":true},\"inbounds\":[{\"type\":\"tun\",\"tag\":\"tun-in\",\"interface_name\":\"tun0\",\"address\":[\"172.19.0.1/30\"],\"mtu\":1400,\"auto_route\":true,\"strict_route\":false,\"stack\":\"mixed\",\"route_exclude_address\":[\"172.18.20.4/30\",\"10.0.0.0/8\",\"192.168.0.0/16\"]}],\"outbounds\":[{\"type\":\"hysteria2\",\"tag\":\"proxy\",\"server\":\"" . $jHost . "\",\"server_port\":" . $portP . ",\"password\":\"" . $jPass . "\",\"tls\":{" . $tlsPart . "}" . $obfsPart . "},{\"type\":\"direct\",\"tag\":\"direct\"}],\"route\":{\"rules\":[{\"action\":\"sniff\"},{\"protocol\":\"dns\",\"action\":\"hijack-dns\"}],\"final\":\"proxy\",\"auto_detect_interface\":true}}")
   :do { /file/remove [find name=singbox.json] } on-error={}
   /file/add name=singbox.json contents=$json
   :set koxEngine "singbox"
@@ -581,12 +581,12 @@
 # LAN DNS через роутер — address-list по доменам заполняется теми же IP
 :if ([:len [/ip/firewall/nat/find comment="kox-dns-redir-udp"]] = 0) do={
   /ip/firewall/nat/add action=redirect chain=dstnat protocol=udp dst-port=53 \
-      to-ports=53 src-address=!172.18.20.0/30 in-interface-list=!WAN \
+      to-ports=53 src-address=!172.18.20.4/30 in-interface-list=!WAN \
       comment="kox-dns-redir-udp"
 }
 :if ([:len [/ip/firewall/nat/find comment="kox-dns-redir-tcp"]] = 0) do={
   /ip/firewall/nat/add action=redirect chain=dstnat protocol=tcp dst-port=53 \
-      to-ports=53 src-address=!172.18.20.0/30 in-interface-list=!WAN \
+      to-ports=53 src-address=!172.18.20.4/30 in-interface-list=!WAN \
       comment="kox-dns-redir-tcp"
 }
 
@@ -788,3 +788,9 @@
 :put "Полное руководство и все категории:"
 :put "  https://github.com/nonamenebula/kox-shield-mikrotik"
 :put ""
+
+# Optional, user-uploaded module only. No unverified remote imports.
+:global koxSecureDns
+:if (($koxSecureDns = true) && (!$koxMinimal)) do={
+  /import file-name=kox-dns.rsc
+}
